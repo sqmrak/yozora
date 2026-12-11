@@ -27,6 +27,7 @@
 #include "NodeInlines.h"
 #include "HTMLInputElement.h"
 #include "HTMLTextAreaElement.h"
+#include "HTMLTextFormControlElement.h"
 #include "HandleUserInputEventResult.h"
 #include "PlatformKeyboardEvent.h"
 #include "PlatformMouseEvent.h"
@@ -432,6 +433,7 @@ static yozora_core* core_create(const char* fonts, const char* roots, char* erro
     // scripts of current sites probe these objects before anything else
     settings.setBeaconAPIEnabled(true);
     settings.setUserActivationAPIEnabled(true);
+    settings.setAsyncClipboardAPIEnabled(true);
     settings.setVisualViewportAPIEnabled(true);
     // a date field opens the picker of the interface through the date chooser of the chrome client
     settings.setInputTypeDateEnabled(true);
@@ -1121,9 +1123,9 @@ void core_set_title(yozora_core& core, const String& title)
 }
 static std::atomic<int> economy_raster { 0 };
 
-static void core_resize(yozora_core& core, unsigned width, unsigned height, float scale)
+static void core_resize(yozora_core& core, unsigned width, unsigned height, float device_scale, float scale)
 {
-    if (core.width == width && core.height == height && core.scale == scale)
+    if (core.width == width && core.height == height && core.page->deviceScaleFactor() == device_scale && core.scale == scale)
         return;
     // a keyboard or bar that only takes height leaves the tiles valid, they are keyed by layer, place, scale
     // and version and none moved. dropping them left a heavy page white until it laid out and painted again.
@@ -1134,7 +1136,7 @@ static void core_resize(yozora_core& core, unsigned width, unsigned height, floa
     core.scale = scale;
     core.width = width;
     core.height = height;
-    core.page->setDeviceScaleFactor(scale);
+    core.page->setDeviceScaleFactor(device_scale);
     RefPtr frame = core.page->localMainFrame();
     if (RefPtr view = frame ? frame->view() : nullptr) {
         view->setCanHaveScrollbars(false);
@@ -1150,7 +1152,17 @@ extern "C" int yozora_core_resize(yozora_core* core, unsigned width, unsigned he
     if (!core || !width || !height || width > 2048 || height > 2048 || !(scale >= 1) || scale > 4)
         return 0;
     scale = std::min(scale, 2048.0f / std::max(width, height));
-    YozoraCoreThread::post([core, width, height, scale] { core_resize(*core, width, height, scale); });
+    return yozora_core_resize_display(core, width, height, scale, scale);
+}
+
+extern "C" int yozora_core_resize_display(yozora_core* core, unsigned width, unsigned height, float device_scale, float raster_scale)
+{
+    if (!core || !width || !height || width > 2048 || height > 2048
+        || !(device_scale >= 1 && device_scale <= raster_scale && raster_scale <= 4))
+        return 0;
+    YozoraCoreThread::post([core, width, height, device_scale, raster_scale] {
+        core_resize(*core, width, height, device_scale, raster_scale);
+    });
     return 1;
 }
 
@@ -1245,7 +1257,7 @@ static void publish_selection(yozora_core& core)
     if (!view)
         return;
     auto selection = frame->selection().selection();
-    if (!selection.isRange()) {
+    if (!selection.isRange() || selection.isInPasswordField()) {
         if (!core.published_selection)
             return;
         core.published_selection.reset();
@@ -1844,32 +1856,62 @@ static void send_mouse(LocalFrame& frame, PlatformEvent::Type type, const IntPoi
         frame.eventHandler().handleMouseMoveEvent(event);
 }
 
+static RefPtr<HTMLTextFormControlElement> text_control_at(Node* node)
+{
+    for (RefPtr current = node; current; current = current->parentOrShadowHostElement()) {
+        if (RefPtr input = dynamicDowncast<HTMLInputElement>(current.get()); input && input->isTextField()
+            && !input->isPasswordField() && !input->isDisabledFormControl())
+            return input;
+        if (RefPtr area = dynamicDowncast<HTMLTextAreaElement>(current.get()); area && !area->isDisabledFormControl())
+            return area;
+    }
+    return nullptr;
+}
+
 // the point is in the page the interface shows, at the scroll position it asked for last. the two ends of a
 // selection are found as a mouse finds them, from a point of the view
-static void select_between(yozora_core& core, int from_x, int from_document_y, int to_x, int to_document_y)
+static bool select_between(yozora_core& core, int from_x, int from_document_y, int to_x, int to_document_y)
 {
     RefPtr frame = core.page->localMainFrame();
     if (!frame || !frame->view())
-        return;
+        return false;
     int scroll = frame->view()->scrollPosition().y();
     // text the page marks as not selectable is skipped, the position lookup would take the nearest text that can be
+    RefPtr<HTMLTextFormControlElement> control;
+    bool first = true;
     for (auto point : { IntPoint(from_x, from_document_y - scroll), IntPoint(to_x, to_document_y - scroll) }) {
         auto hit = frame->eventHandler().hitTestResultAtPoint(point, { HitTestRequest::Type::ReadOnly, HitTestRequest::Type::AllowChildFrameContent });
         RefPtr node = hit.innerNode();
         CheckedPtr renderer = node ? node->renderer() : nullptr;
-        if (!renderer || renderer->style().usedUserSelect() == UserSelect::None)
-            return;
+        auto field = text_control_at(node.get());
+        if (first)
+            control = field;
+        else if (control != field)
+            return false;
+        first = false;
+        if (!renderer || (!field && renderer->style().usedUserSelect() == UserSelect::None))
+            return false;
     }
     auto from = frame->visiblePositionForPoint(IntPoint(from_x, from_document_y - scroll));
     auto to = frame->visiblePositionForPoint(IntPoint(to_x, to_document_y - scroll));
     if (from.isNull() || to.isNull())
-        return;
+        return false;
+    if (control && (text_control_at(from.deepEquivalent().anchorNode()) != control
+        || text_control_at(to.deepEquivalent().anchorNode()) != control))
+        return false;
     VisibleSelection selection(from, to);
     selection.expandUsingGranularity(TextGranularity::WordGranularity);
-    if (!selection.isRange())
-        return;
-    frame->selection().setSelection(selection, FrameSelection::defaultSetSelectionOptions(UserTriggered::Yes));
+    if (!selection.isRange() || selection.isInPasswordField())
+        return false;
+    if (control && (text_control_at(selection.start().anchorNode()) != control
+        || text_control_at(selection.end().anchorNode()) != control))
+        return false;
+    auto options = FrameSelection::defaultSetSelectionOptions(UserTriggered::Yes);
+    if (control)
+        options.add(FrameSelection::SetSelectionOption::FireSelectEvent);
+    frame->selection().setSelection(selection, options);
     core.rendering = true;
+    return true;
 }
 
 extern "C" void yozora_core_select_word(yozora_core* core, int x, int y)
@@ -1925,21 +1967,22 @@ extern "C" void yozora_core_long_press(yozora_core* core, int x, int y)
         core->press_on_target = link || image || media;
         core->press_passes_through = false;
         if (!core->press_on_target) {
-            // a finger held on words selects the word. on anything else (a challenge checkbox, a button, a
-            // block, a frame) it was a slow tap and the release clicks: a position lookup would pick the
-            // nearest text and select it, which Safari does not do
+            // blank areas and controls stay slow taps unless the hit is in editable text
             RefPtr node = hit.innerNode();
-            bool onText = node && node->isTextNode();
-            for (RefPtr ancestor = onText ? node->parentElement() : nullptr; ancestor; ancestor = ancestor->parentElement()) {
+            bool onText = node && (node->isTextNode() || node->hasEditableStyle());
+            auto field = text_control_at(node.get());
+            if (field) {
+                field->focus(FocusOptions { .preventScroll = true });
+                core->press_passes_through = !select_between(*core, x, document_y, x, document_y);
+                return;
+            }
+            for (RefPtr ancestor = onText ? node->parentOrShadowHostElement() : nullptr; ancestor; ancestor = ancestor->parentOrShadowHostElement()) {
                 if (is<HTMLFormControlElement>(*ancestor)) {
                     onText = false;
                     break;
                 }
             }
-            if (onText)
-                select_between(*core, x, document_y, x, document_y);
-            else
-                core->press_passes_through = true;
+            core->press_passes_through = !onText || !select_between(*core, x, document_y, x, document_y);
             return;
         }
         // a selection that was open would stay under the sheet

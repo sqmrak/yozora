@@ -4,6 +4,10 @@
 
 libcurl 8.23.0 over openssl 3.5.8, nghttp2 for http/2, brotli for `br`, libpsl for the public suffix list. the loader is `YozoraLoaderStrategy.cpp`, it replaces the platform loader of webcore.
 
+## ios system proxy
+
+the curl clients use the manual ios http proxy for pages, downloads, websockets, streams and translation. cfnetwork selects the proxy or direct route for each address. pac scripts and proxy authentication are unsupported.
+
 ## trust
 
 - the roots are `app/ca-bundle.crt`: the mozilla bundle (curl.se `cacert.pem`) plus 7 older roots that mozilla no longer lists, because the trust store of an old system is stale

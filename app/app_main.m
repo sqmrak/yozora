@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 #import "YZBrowserController.h"
 #import "YZCrash.h"
+#import "YZCompat.h"
 #import "YZLog.h"
 #import <QuartzCore/QuartzCore.h>
 #import "YZAppIcon.h"
@@ -11,6 +12,7 @@
 #import "YZSystemNotifier.h"
 #import "YZSettings.h"
 #import "YZStrings.h"
+#import "YZUpdate.h"
 #import "YZTheme.h"
 #include <sys/stat.h>
 #include <stdlib.h>
@@ -21,6 +23,97 @@
 
 // the core thread reports a download that ended or paused, the delegate hears of it on the main thread
 static void YZDownloadObserver(unsigned identifier, int state, void *context);
+
+static void YZWriteClipboard(const char *bytes, size_t length) {
+    NSString *text = [[NSString alloc] initWithBytes:bytes length:length encoding:NSUTF8StringEncoding];
+    if (!text)
+        return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [UIPasteboard generalPasteboard].string = text;
+    });
+    [text release];
+}
+
+// the ios wireless data prompt comes from a system session, while page loads use curl
+@protocol YZSystemNetworkConfiguration <NSObject>
+- (void)setTimeoutIntervalForResource:(NSTimeInterval)interval;
+- (void)setWaitsForConnectivity:(BOOL)wait;
+@end
+
+@protocol YZSystemNetworkSession <NSObject>
+- (id)dataTaskWithRequest:(NSURLRequest *)request
+       completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))completion;
+- (void)finishTasksAndInvalidate;
+@end
+
+@protocol YZSystemNetworkTask <NSObject>
+- (void)resume;
+@end
+
+static void YZProbeWirelessData(void) {
+    static BOOL pending;
+    static BOOL reachedNetwork;
+    static unsigned attempts;
+    if (pending || reachedNetwork || attempts >= 3 || [[[UIDevice currentDevice] systemVersion] integerValue] < 10)
+        return;
+
+    Class sessionClass = NSClassFromString(@"NSURLSession");
+    Class configurationClass = NSClassFromString(@"NSURLSessionConfiguration");
+    SEL createConfiguration = NSSelectorFromString(@"ephemeralSessionConfiguration");
+    SEL createSession = NSSelectorFromString(@"sessionWithConfiguration:");
+    if (![configurationClass respondsToSelector:createConfiguration] || ![sessionClass respondsToSelector:createSession])
+        return;
+    id<YZSystemNetworkConfiguration> configuration = [configurationClass performSelector:createConfiguration];
+    [configuration setTimeoutIntervalForResource:15];
+    if ([configuration respondsToSelector:@selector(setWaitsForConnectivity:)])
+        [configuration setWaitsForConnectivity:YES];
+    id<YZSystemNetworkSession> session = [sessionClass performSelector:createSession withObject:configuration];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:YZReleasePageAddress]
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
+    [request setHTTPMethod:@"HEAD"];
+    [request setHTTPShouldHandleCookies:NO];
+
+    ++attempts;
+    id<YZSystemNetworkTask> task = [session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        (void)data;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            pending = NO;
+            reachedNetwork = [response isKindOfClass:[NSHTTPURLResponse class]];
+            if (error)
+                NSLog(@"yozora: wireless data probe failed (%@ %ld)", [error domain], (long)[error code]);
+        });
+    }];
+    pending = task != nil;
+    [task resume];
+    [session finishTasksAndInvalidate];
+}
+
+// replacing the root at launch can reset an ipad in landscape to portrait
+@interface YZRootController : UIViewController
+@end
+
+@implementation YZRootController
+- (UIInterfaceOrientation)preferredInterfaceOrientationForPresentation {
+    return YZRootOrientation();
+}
+- (__typeof__([(UIViewController *)nil supportedInterfaceOrientations]))supportedInterfaceOrientations {
+    NSUInteger mask = (1U << UIInterfaceOrientationPortrait) |
+        (1U << UIInterfaceOrientationLandscapeLeft) | (1U << UIInterfaceOrientationLandscapeRight);
+    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+        mask |= 1U << UIInterfaceOrientationPortraitUpsideDown;
+    return (__typeof__([(UIViewController *)nil supportedInterfaceOrientations]))mask;
+}
+- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
+    return orientation != UIInterfaceOrientationPortraitUpsideDown ||
+        UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad;
+}
+- (UIViewController *)childViewControllerForStatusBarHidden {
+    return [self.childViewControllers lastObject];
+}
+- (UIViewController *)childViewControllerForStatusBarStyle {
+    return [self.childViewControllers lastObject];
+}
+@end
 
 @interface YZAppDelegate : UIResponder <UIApplicationDelegate> {
     UIWindow *_window;
@@ -41,18 +134,26 @@ static void YZDownloadObserver(unsigned identifier, int state, void *context);
 @synthesize window = _window;
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
     (void)options;
+    [YZCrash note:@"launch: ui ready"];
     // uidevice reports nothing before this
     [[UIDevice currentDevice] beginGeneratingDeviceOrientationNotifications];
     NSLog(@"yozora: launch orientation device %d interface %d", (int)[[UIDevice currentDevice] orientation], (int)[application statusBarOrientation]);
     _backgroundTask = UIBackgroundTaskInvalid;
     _pausedForBackground = [[NSMutableSet alloc] init];
     yozora_downloads_set_observer(YZDownloadObserver, self);
+    yozora_set_clipboard_writer(YZWriteClipboard);
     [application setStatusBarStyle:[YZTheme statusBarStyle]];
     self.window = [[[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]] autorelease];
     self.window.backgroundColor = [YZSplashController launchColor];
     // the browser takes a moment to make, so the splash is drawn first and the browser is made on the next turn of the run loop
     _splash = [[YZSplashController alloc] init];
-    self.window.rootViewController = _splash;
+    UIViewController *root = [[[YZRootController alloc] init] autorelease];
+    [root addChildViewController:_splash];
+    _splash.view.frame = root.view.bounds;
+    _splash.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [root.view addSubview:_splash.view];
+    [_splash didMoveToParentViewController:root];
+    self.window.rootViewController = root;
     [self.window makeKeyAndVisible];
     // making the browser blocks this thread for a second and what the screen was not given by then is not
     // drawn before it ends, so the splash is laid out, started and sent first (the animation runs in the
@@ -67,17 +168,34 @@ static void YZDownloadObserver(unsigned identifier, int state, void *context);
 }
 
 - (void)startBrowser {
+    [YZCrash note:@"launch: building browser"];
     _browser = [[YZBrowserController alloc] init];
-    // the view is loaded here, where the core and the tabs are made, so the splash is still on screen while it happens
-    [_browser view];
+    UIViewController *root = self.window.rootViewController;
+    [root addChildViewController:_browser];
+    _browser.view.frame = root.view.bounds;
+    _browser.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [_browser beginAppearanceTransition:YES animated:NO];
+    [_splash beginAppearanceTransition:NO animated:NO];
+    [root.view insertSubview:_browser.view belowSubview:_splash.view];
+    [_browser didMoveToParentViewController:root];
+    [_splash endAppearanceTransition];
+    [_browser endAppearanceTransition];
+    SEL statusUpdate = NSSelectorFromString(@"setNeedsStatusBarAppearanceUpdate");
+    if ([root respondsToSelector:statusUpdate])
+        [root performSelector:statusUpdate];
+    [_browser.view layoutIfNeeded];
     // the strip behind the status bar takes the toolbar color
     self.window.backgroundColor = [YZTheme toolbarColor];
-    self.window.rootViewController = _browser;
     YZSplashController *splash = _splash;
     _splash = nil;
-    [splash fadeOutOverWindow:self.window completion:^{ [splash release]; }];
+    [splash willMoveToParentViewController:nil];
+    [splash fadeOutWithCompletion:^{
+        [splash removeFromParentViewController];
+        [splash release];
+    }];
     // the launch got past JavaScriptCore and the first page core
     [YZSettings endJitStart];
+    [YZCrash note:@"launch: browser ready"];
     [_browser offerJit];
     [_browser checkForUpdate];
     if (_pendingURL) {
@@ -110,12 +228,15 @@ static void YZDownloadObserver(unsigned identifier, int state, void *context);
     _pendingURL = [url retain];
     return YES;
 }
-#if defined(__arm64__)
 - (void)applicationDidBecomeActive:(UIApplication *)application {
     (void)application;
+#if defined(__arm64__)
     yozora_metal_set_allowed([YZSettings metal]);
+#endif
+    YZProbeWirelessData();
 }
 
+#if defined(__arm64__)
 - (void)applicationDidReceiveMemoryWarning:(UIApplication *)application {
     (void)application;
     yozora_metal_trim();
