@@ -1,5 +1,6 @@
 #include "yozora_core.h"
 #include "YozoraGamepad.h"
+#include "YozoraRTC.h"
 #include "yozora_crash.h"
 #include "yozora_sampler.h"
 #include <skia/core/SkBitmap.h>
@@ -466,6 +467,22 @@ int main(int argc, char** argv)
             } else if (action.compare(0, 9, "download:") == 0) {
                 // the download of a link, image or video from the sheet of a long press
                 yozora_core_download(core, action.c_str() + 9);
+            } else if (action == "rtc-silence") {
+                unsigned id = yozora_rtc_device(core, YOZORA_RTC_MICROPHONE);
+                if (!id) {
+                    std::fputs("yozora-render: microphone not granted\n", stderr);
+                    return 2;
+                }
+                int16_t samples[960] { };
+                yozora_rtc_push(id, samples, sizeof(samples));
+            } else if (action == "rtc-ask:1" || action == "rtc-ask:0") {
+                yozora_rtc_request request;
+                if (!yozora_rtc_question(core, &request)) {
+                    std::fputs("yozora-render: no WebRTC question\n", stderr);
+                    return 2;
+                }
+                std::fprintf(stderr, "yozora-render: WebRTC question from %s\n", request.origin);
+                yozora_rtc_answer(core, request.id, action.back() == '1');
             } else if (action.compare(0, 8, "geo-ask:") == 0) {
                 // answers the oldest question of a page about the position: geo-ask:1 allows, geo-ask:0 refuses
                 yozora_geolocation_request request;

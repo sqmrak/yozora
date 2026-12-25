@@ -24,9 +24,11 @@
 #include "WrappedCryptoKey.h"
 #if defined(YOZORA_WASM_ENGINE)
 #include "YozoraWasm.h"
+#endif
+#include "YozoraRTC.h"
+#include "JSDOMWindowBase.h"
 #include "ScriptController.h"
 #include <JavaScriptCore/APICast.h>
-#endif
 #include "AuthenticationChallenge.h"
 #include "AuthenticationClient.h"
 #include "CookieJar.h"
@@ -411,6 +413,14 @@ public:
         if (auto* global = m_frame.script().globalObject(world))
             yozora_wasm_js_install(::toRef(static_cast<JSC::JSGlobalObject*>(global)));
 #endif
+        if (m_frame.isMainFrame()) {
+            yozora_rtc_forget(&m_core);
+            auto* document = m_frame.document();
+            if (document && document->url().protocolIs("https"_s) && document->isSecureContext() && !document->securityOrigin().isOpaque()) {
+                if (auto* global = m_frame.script().globalObject(world))
+                    yozora_rtc_install(&m_core, ::toRef(static_cast<JSC::JSGlobalObject*>(global)), document->securityOrigin().toString().utf8().data());
+            }
+        }
         yozora_install_gamepad(m_frame, world);
         YozoraUserscripts::inject(m_frame);
     }

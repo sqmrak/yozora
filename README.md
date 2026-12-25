@@ -32,7 +32,11 @@ for WhatsApp Web, choose settings > Site version > As on a PC, then open `https:
 
 ## controller input
 
-experimental on iOS 8 and later. a focused top-level HTTPS page can poll `navigator.getGamepads()` for one extended MFi controller. press a button while the page polls. connection events follow polling. no vibration or WebRTC.
+experimental on iOS 8 and later. a focused top-level HTTPS page can poll `navigator.getGamepads()` for one extended MFi controller. press a button while the page polls. connection events follow polling. no vibration.
+
+## webrtc
+
+experimental on top-level https pages. a site needs permission before it gathers network addresses. microphone and camera access have separate prompts. see [media](docs/media.md) for codecs and limits.
 
 ## the web platform
 

@@ -80,3 +80,12 @@ what is tested: the parsers, the cutter and the proxy against local servers, wit
 - a reader for `decodeAudioData`: wave everywhere, mp3, aac and the rest through audiotoolbox on the phone only, a clip may hold 16 million samples
 
 `tests/test_core_webaudio.py` covers it on the host.
+
+## webrtc
+
+`RTCPeerConnection` runs in the main document over https. the network prompt covers the document. microphone and camera requests go to the app separately. leaving the page closes the connections and stops capture.
+
+- up to four peers per document, 32 data channels per peer and 256 KiB per message
+- text and binary messages over SCTP, STUN and TURN over udp
+- one audio and one video track per peer. opus uses mono at 48 kHz. the vp8 encoder takes 320 by 240 frames at up to 10 fps
+- no screen sharing, simulcast, h264 negotiation or TURN over tcp

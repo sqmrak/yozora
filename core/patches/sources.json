@@ -780,5 +780,22 @@
       "before": "212620036b5cca8868ec5365c7e8e8e7f5c0ed591ebf6bd77992fddec8aa8d48",
       "after": "116a940657003a8beeed100369b0dad12c7bb0ab6035ff3fb6f87d6419824754"
     }
+  ],
+  "datachannel-ios": [
+    {
+      "path": "deps/libjuice/src/random.c",
+      "before": "6d5cd3305d0e6eb1d5388d7287f9c2f1d7efeec4dc4f5b8e12312814cbf0ef7f",
+      "after": "198701d3641c5aef56f3a698b2133ad2b58ebdf8f7629fb9ffd7d5cc1ed49d38"
+    },
+    {
+      "path": "deps/libjuice/src/timestamp.c",
+      "before": "54df7d7af8a609a8df55a31eb84be0425fea542416a5f4533521b9c8965a1cc3",
+      "after": "0cd20c126779a431a1720e8ab68cccb20cbc59482a0c76615568afe4a17a3223"
+    },
+    {
+      "path": "src/impl/utils.hpp",
+      "before": "ec71931baef5298ca49320f4ab99d6f910dace9074ca00f8c82914be28e4db61",
+      "after": "d26acf693c6e1abe291f73d368d4c333df611168bf3ebb8581dd71bcbf07ce8f"
+    }
   ]
 }

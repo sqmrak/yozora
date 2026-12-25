@@ -4,6 +4,7 @@
 #import "YZHomeBackgroundEditor.h"
 #import "YZHomeElementsEditor.h"
 #import "YZVoiceInput.h"
+#import "YZRTCCapture.h"
 #import "YZListController.h"
 #import "YZSavedPagesController.h"
 #import "YZMenuView.h"
@@ -66,6 +67,10 @@
     // the sign in switched to the private tabs, so it switches back when it ends
     BOOL _signInLeavesPrivate;
     // a page asks where the device is: the question of the person, and the location manager that runs while a page watches
+    YZRTCCapture *_microphone;
+    YZRTCCapture *_camera;
+    YZDialog *_rtcAlert;
+    unsigned _rtcQuestion;
     YZDialog *_geoAlert;
     // the question of a page that wants to show notifications, and the text of the notification that is on the banner now
     YZDialog *_notificationAlert;

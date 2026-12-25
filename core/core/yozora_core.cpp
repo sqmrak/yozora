@@ -1,5 +1,6 @@
 #include "config.h"
 #include "YozoraCoreInternal.h"
+#include "YozoraRTC.h"
 #include "YozoraScene.h"
 #include "YozoraCookies.h"
 #include "YozoraCoreThread.h"
@@ -432,6 +433,10 @@ static yozora_core* core_create(const char* fonts, const char* roots, char* erro
     settings.setNeedsSiteSpecificQuirks(true);
     settings.setTextAreasAreResizable(false);
     // scripts of current sites probe these objects before anything else
+    // without COOP WebCore omits crossOriginIsolated, so a bare read throws before the page can choose its fallback
+    settings.setCrossOriginOpenerPolicyEnabled(true);
+    settings.setCrossOriginEmbedderPolicyEnabled(true);
+    settings.setWebLocksAPIEnabled(true);
     settings.setBeaconAPIEnabled(true);
     settings.setUserActivationAPIEnabled(true);
     settings.setAsyncClipboardAPIEnabled(true);
@@ -701,6 +706,7 @@ static void core_destroy(yozora_core* core)
 {
     if (auto* popup = yozora_core_take_popup(core))
         core_destroy(popup);
+    yozora_rtc_forget(core);
     live_cores().removeFirst(core);
     yozora_media_forget(*core);
     core_resolve_external(*core, PolicyAction::Ignore);
@@ -761,7 +767,7 @@ extern "C" int yozora_core_set_suspended(yozora_core* core, int suspended)
                 || !core->date_waiting.empty() || !core->multi_waiting.empty() || !core->color_waiting.empty() || core->page->mediaPlaybackExists())
                 return;
             // transaction and version-change callbacks cannot release shared database locks while suspended
-            if (YozoraIDB::hasOpenDatabases())
+            if (YozoraIDB::hasOpenDatabases() || yozora_rtc_active(core))
                 return;
             core->suspended = true;
             core->page->setDefersLoading(true);

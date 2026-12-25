@@ -1,6 +1,7 @@
 #import <objc/message.h>
 #import "YZBrowserController.h"
 #import "YZGamepad.h"
+#import "YozoraRTC.h"
 #import "YZCertificates.h"
 #import "YZHomeElementsEditor.h"
 #import "YZClassic.h"
@@ -648,6 +649,16 @@ static UIImage *YZThumbnailFromView(UIView *view) {
         [_authAlert release];
         _authAlert = nil;
     }
+    [_camera stop];
+    [_camera release];
+    _camera = nil;
+    [_microphone stop];
+    [_microphone release];
+    _microphone = nil;
+    [_rtcAlert dismissSilently];
+    [_rtcAlert release];
+    _rtcAlert = nil;
+    _rtcQuestion = 0;
     if (_geoAlert) {
         [_geoAlert dismissSilently];
         [_geoAlert release];
@@ -688,7 +699,7 @@ static UIImage *YZThumbnailFromView(UIView *view) {
     [self closePageControls];
     [self closeFindBar];
     // media players belong to the controller, a cached page must not keep an orphaned native player
-    if (!_core || _popupMode || _popupController || [_mediaPlayers count] || _authAlert
+    if (!_core || _popupMode || _popupController || [_mediaPlayers count] || _authAlert || _rtcAlert || _microphone || _camera
         || (_memoryWarningTime && CACurrentMediaTime() - _memoryWarningTime < 20)
         || !yozora_core_set_suspended(_core, 1)) {
         [self destroyCore];
@@ -2077,6 +2088,49 @@ static const CGFloat YZTabStripHeight = 44;
     [_authAlert showInView:self.view];
 }
 
+- (void)watchRTC {
+    unsigned mic = yozora_rtc_device(_core, YOZORA_RTC_MICROPHONE);
+    if (mic != _microphone.requestID) {
+        [_microphone stop];
+        [_microphone release];
+        _microphone = mic ? [[YZRTCCapture alloc] initWithRequest:mic camera:NO] : nil;
+    }
+    unsigned camera = yozora_rtc_device(_core, YOZORA_RTC_CAMERA);
+    if (camera != _camera.requestID) {
+        [_camera stop];
+        [_camera release];
+        _camera = camera ? [[YZRTCCapture alloc] initWithRequest:camera camera:YES] : nil;
+    }
+    yozora_rtc_request question = {0};
+    yozora_rtc_question(_core, &question);
+    if (question.id == _rtcQuestion)
+        return;
+    [_rtcAlert dismissSilently];
+    [_rtcAlert release];
+    _rtcAlert = nil;
+    _rtcQuestion = question.id;
+    if (!question.id)
+        return;
+    unsigned requestID = question.id;
+    NSString *site = [NSString stringWithUTF8String:question.origin];
+    __block YZBrowserController *me = self;
+    NSString *title = YZT(@"Разрешить WebRTC и раскрыть сайту IP-адреса?");
+    if (question.kind == YOZORA_RTC_MICROPHONE)
+        title = YZT(@"Разрешить сайту использовать микрофон?");
+    if (question.kind == YOZORA_RTC_CAMERA)
+        title = YZT(@"Разрешить сайту использовать камеру?");
+    _rtcAlert = [[YZDialog dialogWithTitle:title message:site
+                               cancelTitle:YZT(@"Запретить") confirmTitle:YZT(@"Разрешить") destructive:NO
+                                   handler:^(NSInteger index, NSArray *texts) {
+        (void)texts;
+        [me->_rtcAlert release];
+        me->_rtcAlert = nil;
+        if (me->_core)
+            yozora_rtc_answer(me->_core, requestID, index != 0);
+    }] retain];
+    [_rtcAlert showInView:self.view];
+}
+
 // ask only sites without a decision, the location manager runs while a page watches
 - (void)watchGeolocation {
     if (!_core)
@@ -2190,6 +2244,7 @@ static const CGFloat YZTabStripHeight = 44;
         YZGamepadReset();
     [self watchAuthQuestions];
     [self watchGeolocation];
+    [self watchRTC];
     [self watchNotifications];
     [self watchPageControls];
     [self watchExternalLinks];
@@ -4258,6 +4313,14 @@ static UIImage *YZSuggestionMark(void) {
     [_addSiteDialog release];
     [_backgroundEditor release];
     [_signIn release];
+    [_camera stop];
+    [_camera release];
+    _camera = nil;
+    [_microphone stop];
+    [_microphone release];
+    _microphone = nil;
+    [_rtcAlert dismissSilently];
+    [_rtcAlert release];
     [_geoAlert dismissSilently];
     [_geoAlert release];
     [_notificationAlert dismissSilently];

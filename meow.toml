@@ -126,7 +126,7 @@ entitlements = "${ENTITLEMENTS}"
 ldflags = ["-nostartfiles", "${CRT_V7}"]
 [[target.app-armv7.src]]
 files = [
-  "app/app_main.m", "app/YZGamepad.m", "app/YZBrowserController.m", "app/YZPageView.m", "app/YZSceneView.m", "app/YZTheme.m",
+  "app/app_main.m", "app/YZGamepad.m", "app/YZRTCCapture.m", "app/YZBrowserController.m", "app/YZPageView.m", "app/YZSceneView.m", "app/YZTheme.m",
   "app/YZMotion.m", "app/YZSystemSheet.m", "app/YZControls.m", "app/YZFavicons.m", "app/YZStore.m", "app/YZTab.m", "app/YZHomeView.m",
   "app/YZErrorPage.m", "app/YZTabsView.m", "app/YZMenuView.m", "app/YZPopupMenu.m", "app/YZAppIcon.m", "app/YZClassic.m", "app/YZListController.m", "app/YZDownloadsController.m",
   "app/YZSettings.m", "app/YZSettingsController.m", "app/YZStrings.m", "app/YZLocation.m", "app/YZVideoController.m",
@@ -165,7 +165,7 @@ entitlements = "${ENTITLEMENTS}"
 ldflags = ["-Wl,-sdk_version,${SDK_V64_VERSION}"]
 [[target.app-arm64.src]]
 files = [
-  "app/app_main.m", "app/YZGamepad.m", "app/YZBrowserController.m", "app/YZPageView.m", "app/YZSceneView.m", "app/YZTheme.m",
+  "app/app_main.m", "app/YZGamepad.m", "app/YZRTCCapture.m", "app/YZBrowserController.m", "app/YZPageView.m", "app/YZSceneView.m", "app/YZTheme.m",
   "app/YZMotion.m", "app/YZSystemSheet.m", "app/YZControls.m", "app/YZFavicons.m", "app/YZStore.m", "app/YZTab.m", "app/YZHomeView.m",
   "app/YZErrorPage.m", "app/YZTabsView.m", "app/YZMenuView.m", "app/YZPopupMenu.m", "app/YZAppIcon.m", "app/YZClassic.m", "app/YZListController.m", "app/YZDownloadsController.m",
   "app/YZSettings.m", "app/YZSettingsController.m", "app/YZStrings.m", "app/YZLocation.m", "app/YZVideoController.m",
@@ -206,7 +206,7 @@ ldflags = ["-nostartfiles", "${CRT_V7}"]
 ldflags = ["-Wl,-sdk_version,${SDK_V64_VERSION}"]
 [[target.app.src]]
 files = [
-  "app/app_main.m", "app/YZGamepad.m", "app/YZBrowserController.m", "app/YZPageView.m", "app/YZSceneView.m", "app/YZTheme.m",
+  "app/app_main.m", "app/YZGamepad.m", "app/YZRTCCapture.m", "app/YZBrowserController.m", "app/YZPageView.m", "app/YZSceneView.m", "app/YZTheme.m",
   "app/YZMotion.m", "app/YZSystemSheet.m", "app/YZControls.m", "app/YZFavicons.m", "app/YZStore.m", "app/YZTab.m", "app/YZHomeView.m",
   "app/YZErrorPage.m", "app/YZTabsView.m", "app/YZMenuView.m", "app/YZPopupMenu.m", "app/YZAppIcon.m", "app/YZClassic.m", "app/YZListController.m", "app/YZDownloadsController.m",
   "app/YZSettings.m", "app/YZSettingsController.m", "app/YZStrings.m", "app/YZLocation.m", "app/YZVideoController.m",
@@ -313,6 +313,10 @@ to = "NOTICE-Noto.txt"
 [[ipa.ipa-armv7.file]]
 from = "app/NOTICE-Readability.txt"
 to = "NOTICE-Readability.txt"
+
+[[ipa.ipa-armv7.file]]
+from = "app/NOTICE-WebRTC.txt"
+to = "NOTICE-WebRTC.txt"
 
 # the emoji font and the script fonts: tools/make_emoji_font.py and tools/make_fallback_fonts.py write them
 [[ipa.ipa-armv7.tree]]
@@ -435,10 +439,6 @@ from = "app/icons/Fox@2x.png"
 to = "Fox@2x.png"
 
 [[ipa.ipa-armv7.file]]
-from = "app/icons/fox-error.png"
-to = "fox-error.png"
-
-[[ipa.ipa-armv7.file]]
 from = "app/icons/FoxClassic-60.png"
 to = "FoxClassic-60.png"
 
@@ -509,6 +509,10 @@ to = "FoxModern.png"
 [[ipa.ipa-armv7.file]]
 from = "app/icons/FoxModern@2x.png"
 to = "FoxModern@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/fox-error.png"
+to = "fox-error.png"
 
 [[ipa.ipa-armv7.file]]
 from = "app/icons/senko-error.png"
@@ -1140,6 +1144,10 @@ to = "NOTICE-Noto.txt"
 from = "app/NOTICE-Readability.txt"
 to = "NOTICE-Readability.txt"
 
+[[ipa.ipa-arm64.file]]
+from = "app/NOTICE-WebRTC.txt"
+to = "NOTICE-WebRTC.txt"
+
 # the emoji font and the script fonts: tools/make_emoji_font.py and tools/make_fallback_fonts.py write them
 [[ipa.ipa-arm64.tree]]
 from = "app/fonts"
@@ -1261,14 +1269,6 @@ from = "app/icons/Fox@2x.png"
 to = "Fox@2x.png"
 
 [[ipa.ipa-arm64.file]]
-from = "app/icons/fox-error.png"
-to = "fox-error.png"
-
-[[ipa.ipa-arm64.file]]
-from = "app/icons/senko-error.png"
-to = "senko-error.png"
-
-[[ipa.ipa-arm64.file]]
 from = "app/icons/FoxClassic-60.png"
 to = "FoxClassic-60.png"
 
@@ -1339,6 +1339,14 @@ to = "FoxModern.png"
 [[ipa.ipa-arm64.file]]
 from = "app/icons/FoxModern@2x.png"
 to = "FoxModern@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/fox-error.png"
+to = "fox-error.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/senko-error.png"
+to = "senko-error.png"
 
 [[ipa.ipa-arm64.file]]
 from = "app/icons/fox-error@2x.png"
@@ -1966,6 +1974,10 @@ to = "NOTICE-Noto.txt"
 from = "app/NOTICE-Readability.txt"
 to = "NOTICE-Readability.txt"
 
+[[ipa.ipa.file]]
+from = "app/NOTICE-WebRTC.txt"
+to = "NOTICE-WebRTC.txt"
+
 # the emoji font and the script fonts: tools/make_emoji_font.py and tools/make_fallback_fonts.py write them
 [[ipa.ipa.tree]]
 from = "app/fonts"
@@ -2087,18 +2099,6 @@ from = "app/icons/Fox@2x.png"
 to = "Fox@2x.png"
 
 [[ipa.ipa.file]]
-from = "app/icons/fox-error.png"
-to = "fox-error.png"
-
-[[ipa.ipa.file]]
-from = "app/icons/senko-error.png"
-to = "senko-error.png"
-
-[[ipa.ipa.file]]
-from = "app/icons/fox-error@2x.png"
-to = "fox-error@2x.png"
-
-[[ipa.ipa.file]]
 from = "app/icons/FoxClassic-60.png"
 to = "FoxClassic-60.png"
 
@@ -2169,6 +2169,18 @@ to = "FoxModern.png"
 [[ipa.ipa.file]]
 from = "app/icons/FoxModern@2x.png"
 to = "FoxModern@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/fox-error.png"
+to = "fox-error.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/senko-error.png"
+to = "senko-error.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/fox-error@2x.png"
+to = "fox-error@2x.png"
 
 [[ipa.ipa.file]]
 from = "app/icons/senko-error@2x.png"
@@ -3327,7 +3339,7 @@ run = [["bash", "scripts/build_webcore_ios.sh", "webcore"],
        ["python3", "-B", "scripts/export_link_line.py", "${WEB}/armv7", "build/armv7/link.rsp"]]
 needs = ["core-tools", "core-deps", "text-deps", "web-deps"]
 env = { YOZORA_TC = "${TC}", YOZORA_SDK_V7 = "${SDK_V7}", YOZORA_SDK_V64 = "${SDK_V64}", YOZORA_SLICES = "armv7", YOZORA_BUILD_APP = "0", YOZORA_WEBCORE_IOS_BUILD = "${WEB}" }
-inputs = ["core/core/yozora_gamepad.js", "core/**/*.c", "core/**/*.cpp", "core/**/*.h", "core/**/*.hpp", "core/webgl/*.py", "core/*.cmake", "core/patches/*.patch",
+inputs = ["core/core/yozora_gamepad.js", "core/core/yozora_rtc.js", "core/core/yozora_rtc_media.js", "scripts/build_datachannel.py", "core/**/*.c", "core/**/*.cpp", "core/**/*.h", "core/**/*.hpp", "core/webgl/*.py", "core/*.cmake", "core/patches/*.patch",
           "core/*.json", "scripts/build_webcore_ios.sh", "scripts/apply_core_patches.py", "scripts/export_link_line.py"]
 outputs = ["build/armv7/link.rsp"]
 keep = true
@@ -3337,7 +3349,7 @@ run = [["bash", "scripts/build_webcore_ios.sh", "webcore"],
        ["python3", "-B", "scripts/export_link_line.py", "${WEB}/arm64", "build/arm64/link.rsp"]]
 needs = ["core-tools", "core-deps", "text-deps", "web-deps"]
 env = { YOZORA_TC = "${TC}", YOZORA_SDK_V7 = "${SDK_V7}", YOZORA_SDK_V64 = "${SDK_V64}", YOZORA_SLICES = "arm64", YOZORA_BUILD_APP = "0", YOZORA_WEBCORE_IOS_BUILD = "${WEB}" }
-inputs = ["core/core/*.mm", "core/core/yozora_gamepad.js", "core/**/*.c", "core/**/*.cpp", "core/**/*.h", "core/**/*.hpp", "core/webgl/*.py", "core/*.cmake", "core/patches/*.patch",
+inputs = ["core/core/*.mm", "core/core/yozora_gamepad.js", "core/core/yozora_rtc.js", "core/core/yozora_rtc_media.js", "scripts/build_datachannel.py", "core/**/*.c", "core/**/*.cpp", "core/**/*.h", "core/**/*.hpp", "core/webgl/*.py", "core/*.cmake", "core/patches/*.patch",
           "core/*.json", "scripts/build_webcore_ios.sh", "scripts/apply_core_patches.py", "scripts/export_link_line.py"]
 outputs = ["build/arm64/link.rsp"]
 keep = true
@@ -3396,55 +3408,55 @@ stamp = "build/.stamps/webcore-fat"
 [step.graphics-host]
 run = [["bash", "scripts/build_webcore_host.sh", "graphics"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/graphics-host"
 
 [step.raster-host]
 run = [["bash", "scripts/build_webcore_host.sh", "raster"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/raster-host"
 
 [step.fonts-host]
 run = [["bash", "scripts/build_webcore_host.sh", "fonts"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/fonts-host"
 
 [step.platform-host]
 run = [["bash", "scripts/build_webcore_host.sh", "platform"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/platform-host"
 
 [step.page-host]
 run = [["bash", "scripts/build_webcore_host.sh", "page"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/page-host"
 
 [step.core-web-host]
 run = [["bash", "scripts/build_webcore_host.sh", "core"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py", "tools/yozora_render.cpp", "tests/test_core_*.py"]
 stamp = "build/.stamps/core-web-host"
 
 [step.page-adapter-sanitize]
 run = [["bash", "scripts/build_webcore_host.sh", "page-adapter-sanitize"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/page-adapter-sanitize"
 
 [step.memory-host]
 run = [["bash", "scripts/build_webcore_host.sh", "memory"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/memory-host"
 
 [step.webcore-host]
 run = [["bash", "scripts/build_webcore_host.sh"]]
 needs = ["core-fetch"]
-inputs = ["core/**/*", "scripts/build_webcore_host.sh"]
+inputs = ["core/**/*", "scripts/build_webcore_host.sh", "scripts/build_datachannel.py"]
 stamp = "build/.stamps/webcore-host"
 
 [step.memory-fat]

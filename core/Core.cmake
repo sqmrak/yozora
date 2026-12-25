@@ -86,7 +86,7 @@ function(yozora_add_core)
     file(WRITE "${CMAKE_BINARY_DIR}/yozora_translate_script.inc" "R\"YZJS(${yozora_translate_js})YZJS\"")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${yozora_root}/core/core/yozora_translate.js")
     # reader mode and saving a page: Readability (Apache 2.0, core/core/yozora_readability.js) and the two scripts that use it, the same way
-    foreach (yozora_tool_script readability reader snapshot gamepad)
+    foreach (yozora_tool_script readability reader snapshot gamepad rtc rtc_media)
         file(READ "${yozora_root}/core/core/yozora_${yozora_tool_script}.js" yozora_tool_js)
         file(WRITE "${CMAKE_BINARY_DIR}/yozora_${yozora_tool_script}_script.inc" "R\"YZJS(${yozora_tool_js})YZJS\"")
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${yozora_root}/core/core/yozora_${yozora_tool_script}.js")
@@ -102,7 +102,22 @@ function(yozora_add_core)
         target_include_directories(YozoraCore PRIVATE "${yozora_root}/core/wasm")
         target_compile_definitions(YozoraCore PRIVATE YOZORA_WASM_ENGINE=1)
     endif ()
-    target_link_libraries(YozoraCore PUBLIC SQLite3::SQLite3)
+    # only the transport boundary catches libdatachannel exceptions
+    file(READ "${YOZORA_RTC_BUILD}/includes.txt" rtc_headers)
+    set(rtc_bridge "${yozora_root}/core/core/YozoraRTC.cpp" "${yozora_root}/core/core/YozoraRTCMedia.cpp")
+    target_sources(YozoraCore PRIVATE ${rtc_bridge})
+    set_source_files_properties(${rtc_bridge} PROPERTIES
+        COMPILE_OPTIONS "-fexceptions;-frtti"
+        COMPILE_DEFINITIONS "RTC_STATIC;RTC_ENABLE_WEBSOCKET=0"
+        INCLUDE_DIRECTORIES "${rtc_headers}")
+    target_link_libraries(YozoraCore PUBLIC SQLite3::SQLite3
+        "${YOZORA_RTC_BUILD}/opus/libopus.a"
+        "${YOZORA_RTC_BUILD}/vpx/libvpx_g.a"
+        "${YOZORA_RTC_BUILD}/libdatachannel.a"
+        "${YOZORA_RTC_BUILD}/deps/libjuice/libjuice.a"
+        "${YOZORA_RTC_BUILD}/deps/usrsctp/usrsctplib/libusrsctp.a"
+        "${YOZORA_RTC_BUILD}/deps/libsrtp/libsrtp2.a"
+        OpenSSL::SSL OpenSSL::Crypto)
     set(YozoraCore_FRAMEWORKS WebCore JavaScriptCore PAL WTF bmalloc)
     _WEBKIT_TARGET_LINK_FRAMEWORK(YozoraCore)
     target_link_libraries(YozoraCore PUBLIC ${YozoraCore_PRIVATE_LIBRARIES})
@@ -141,6 +156,7 @@ function(yozora_add_core)
         add_executable(Yozora
             "${yozora_root}/app/app_main.m"
             "${yozora_root}/app/YZGamepad.m"
+            "${yozora_root}/app/YZRTCCapture.m"
             "${yozora_root}/app/YZBrowserController.m"
             "${yozora_root}/app/YZPageView.m"
             "${yozora_root}/app/YZSceneView.m"
@@ -197,7 +213,7 @@ function(yozora_add_core)
             "${yozora_root}/app/YZPasswordsController.m"
             "${yozora_root}/core/yozora_password.c")
         target_compile_options(Yozora PRIVATE -fno-objc-arc -Wall -Wextra -Werror)
-        target_link_libraries(Yozora PRIVATE YozoraCore "-framework UIKit" "-framework QuartzCore" "-framework AVFoundation" "-framework CoreMedia" "-framework CoreGraphics" "-framework Foundation" "-framework CoreLocation" "-framework Security" "-lobjc")
+        target_link_libraries(Yozora PRIVATE YozoraCore "-framework UIKit" "-framework QuartzCore" "-framework AVFoundation" "-framework CoreVideo" "-framework CoreMedia" "-framework CoreGraphics" "-framework Foundation" "-framework CoreLocation" "-framework Security" "-lobjc")
         target_link_options(Yozora PRIVATE "LINKER:-dead_strip")
         add_executable(yozora-ui-tests
             "${yozora_root}/tests/test_tabs_view.m"
@@ -218,7 +234,7 @@ function(yozora_add_core)
         target_include_directories(yozora-ui-tests PRIVATE "${yozora_root}/app")
         target_compile_options(yozora-ui-tests PRIVATE -fno-objc-arc -Wall -Wextra -Werror -UNDEBUG)
         target_link_libraries(yozora-ui-tests PRIVATE YozoraCore "-framework UIKit" "-framework QuartzCore"
-            "-framework Foundation" "-framework CoreGraphics" "-framework AVFoundation" "-framework CoreMedia" "-lobjc")
+            "-framework Foundation" "-framework CoreGraphics" "-framework AVFoundation" "-framework CoreVideo" "-framework CoreMedia" "-lobjc")
         target_link_options(yozora-ui-tests PRIVATE "LINKER:-dead_strip")
     else ()
         target_link_options(yozora-render PRIVATE "LINKER:--gc-sections")

@@ -119,8 +119,9 @@ for YOZORA_SLICE in ${yozora_slices}; do
             exit 1
         }
     fi
+    python3 -B "${yozora_root}/scripts/build_datachannel.py" "${yozora_build}/${YOZORA_SLICE}/datachannel" "${yozora_jobs}" "${yozora_prefix}" "${yozora_flags}"
     cmake -S "${yozora_source}" -B "${yozora_build}/${YOZORA_SLICE}" -G Ninja \
-        -DCMAKE_TOOLCHAIN_FILE="${yozora_root}/core/IOSToolchain.cmake" -DPORT=Yozora -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_TOOLCHAIN_FILE="${yozora_root}/core/IOSToolchain.cmake" -DYOZORA_RTC_BUILD="${yozora_build}/${YOZORA_SLICE}/datachannel" -DPORT=Yozora -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CXX_FLAGS="${yozora_flags}" \
         -DCMAKE_CXX_STANDARD_LIBRARIES="\"${yozora_runtime}/lib/libc++.a\" \"${yozora_runtime}/lib/libc++abi.a\"" \
         -DCMAKE_PROJECT_INCLUDE="${yozora_root}/core/WebCoreIOSProbe.cmake" \

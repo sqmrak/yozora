@@ -50,8 +50,9 @@ python3 -B "${yozora_root}/scripts/apply_core_patches.py" "${yozora_source}" web
 python3 -B "${yozora_root}/scripts/apply_core_patches.py" "${yozora_source}" webkit-yozora-dns
 python3 -B "${yozora_root}/scripts/apply_core_patches.py" "${yozora_source}" webkit-yozora-gcm
 
+python3 -B "${yozora_root}/scripts/build_datachannel.py" "${yozora_build}/datachannel" "${yozora_jobs}"
 cmake -S "${yozora_source}" -B "${yozora_build}" -G Ninja \
-    -DPORT=Yozora -DCMAKE_BUILD_TYPE=Release \
+    -DYOZORA_RTC_BUILD="${yozora_build}/datachannel" -DPORT=Yozora -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_C_COMPILER="${YOZORA_CORE_CC:-clang}" -DCMAKE_CXX_COMPILER="${YOZORA_CORE_CXX:-clang++}" \
     -DCMAKE_C_FLAGS_RELEASE="${yozora_c_flags}" -DCMAKE_CXX_FLAGS_RELEASE="${yozora_cxx_flags}" \
     -DCMAKE_EXE_LINKER_FLAGS="${yozora_link_flags}" \
@@ -137,6 +138,7 @@ if [[ "${yozora_mode}" == core ]]; then
     python3 -B "${yozora_root}/tests/test_core_download.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_auth.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_idb.py" "${yozora_build}/bin/yozora-render"
+    python3 -B "${yozora_root}/tests/test_core_rtc.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_websocket.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_sitedata.py" "${yozora_build}/bin/yozora-render"
     python3 -B "${yozora_root}/tests/test_core_tiles.py" "${yozora_build}/bin/yozora-render"

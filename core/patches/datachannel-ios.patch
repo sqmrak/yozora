@@ -1,0 +1,95 @@
+--- a/src/impl/utils.hpp
++++ b/src/impl/utils.hpp
+@@ -39,7 +39,7 @@
+ 
+ template <typename Generator, typename Result = typename Generator::result_type>
+ struct random_engine_wrapper {
+-	Generator &engine;
++	Generator engine;
+ 	using result_type = Result;
+ 	static constexpr result_type min() { return static_cast<Result>(Generator::min()); }
+ 	static constexpr result_type max() { return static_cast<Result>(Generator::max()); }
+@@ -47,15 +47,15 @@
+ 	inline void discard(unsigned long long z) { engine.discard(z); }
+ };
+ 
+-// Return a wrapped thread-local seeded random number generator
++// Return a wrapped seeded random number generator
+ template <typename Generator = std::mt19937, typename Result = typename Generator::result_type>
+ auto random_engine() {
+-	static thread_local std::seed_seq seed = random_seed();
+-	static thread_local Generator engine{seed};
++	std::seed_seq seed = random_seed();
++	Generator engine{seed};
+ 	return random_engine_wrapper<Generator, Result>{engine};
+ }
+ 
+-// Return a wrapped thread-local seeded random bytes generator
++// Return a wrapped seeded random bytes generator
+ template <typename Generator = std::mt19937> auto random_bytes_engine() {
+ 	using char_independent_bits_engine =
+ 	    std::independent_bits_engine<Generator, CHAR_BIT, unsigned short>;
+--- a/deps/libjuice/src/random.c
++++ b/deps/libjuice/src/random.c
+@@ -14,6 +14,13 @@
+ #include <stdbool.h>
+ #include <time.h>
+ 
++#ifdef __APPLE__
++#include <stdlib.h>
++
++void juice_random(void *buf, size_t size) {
++    arc4random_buf(buf, size);
++}
++#else
+ // getrandom() is not available in Android NDK API < 28 and needs glibc >= 2.25
+ #if defined(__linux__) && !defined(__ANDROID__) && (!defined(__GLIBC__) || __GLIBC__ > 2 || __GLIBC_MINOR__ >= 25)
+ 
+@@ -101,6 +108,8 @@
+ 	mutex_unlock(&rand_mutex);
+ }
+ 
++#endif
++
+ void juice_random_str64(char *buf, size_t size) {
+ 	static const char chars64[] =
+ 	    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+--- a/deps/libjuice/src/timestamp.c
++++ b/deps/libjuice/src/timestamp.c
+@@ -13,29 +13,19 @@
+ #else
+ #include <time.h>
+ 
+-// clock_gettime() is not implemented on older versions of OS X (< 10.12)
+-#if defined(__APPLE__) && !defined(CLOCK_MONOTONIC)
+-#include <sys/time.h>
+-#define CLOCK_MONOTONIC 0
+-int clock_gettime(int clk_id, struct timespec *t) {
+-	(void)clk_id;
+-
+-	// gettimeofday() does not return monotonic time but it should be good enough.
+-	struct timeval now;
+-	if (gettimeofday(&now, NULL))
+-		return -1;
+-
+-	t->tv_sec = now.tv_sec;
+-	t->tv_nsec = now.tv_usec * 1000;
+-	return 0;
+-}
+-#endif // defined(__APPLE__) && !defined(CLOCK_MONOTONIC)
++#ifdef __APPLE__
++#include <mach/mach_time.h>
++#endif
+ 
+ #endif
+ 
+ timestamp_t current_timestamp() {
+ #ifdef _WIN32
+ 	return (timestamp_t)GetTickCount();
++#elif defined(__APPLE__)
++    mach_timebase_info_data_t scale;
++    mach_timebase_info(&scale);
++    return (timestamp_t)((double)mach_absolute_time() * scale.numer / scale.denom / 1000000.0);
+ #else // POSIX
+ 	struct timespec ts;
+ 	/*

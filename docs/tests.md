@@ -18,6 +18,8 @@
 - scenes: immutable ownership, partial repaint equality, cache reuse, independent raster animation and scrolling, transforms, masks, fixed and sticky pixels
 - loading, gc, images, deferred image grids, an infinite feed, bytecode, run loop, apis, input, frames, priority, responsive, scroll, fling, stop, inner scroll, select, download, auth, idb, websockets, tiles, paint
 - webgl 1 and 2, web audio, webassembly, touch, long press, translation, geolocation, site data
+- webrtc: insecure pages, network and camera denial, invalid sdp, text and binary data channels, vp8 frames and opus audio between two local peers
+- cross-origin isolation with and without coop and coep, exclusive web locks and release
 
 `yozora-scroll-tests` checks pending scroll offsets, the 32 area bound and coherent snapshots during concurrent updates, `--benchmark` compares locked reads with one snapshot. `yozora-scene-tests --benchmark` runs 200 scene updates at 32, 128 and 400 layers. they report host time, not frame rate.
 

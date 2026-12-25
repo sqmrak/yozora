@@ -58,7 +58,7 @@ every number here is in the code, the file is named so it can be changed. a limi
 ## what is not done
 
 - service workers, and caches of the cache api on disk: they live in memory and end with the app
-- device orientation and motion, getusermedia, webrtc, speech, the gamepad api
+- device orientation and motion, speech, gamepad vibration
 - webgl and offscreen canvas in workers, webgl in a video texture
 - autocorrect and spell check
 - a page that composites very many layers can reach the limit of the layer geometry (`Invalid compositing layer geometry`), a long video feed has hit it
