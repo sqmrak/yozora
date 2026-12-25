@@ -1197,7 +1197,9 @@ struct Raster::State {
             bool viewport_pass = !flat && state.needsViewportPass(*scene, scroll);
             // the page moved within the last moments: tiles of the screen that are missing are made coarse
             bool moving = state.last_scroll_move != Clock::time_point() && Clock::now() - state.last_scroll_move < std::chrono::milliseconds(150);
-            bool coarse = !flat && moving && scene->scale > 1.01f;
+            // wide 2x pages otherwise stretch new text tiles from 1.5x until scrolling stops
+            bool wide_retina = scene->width >= 768 && scene->scale == 2.0f;
+            bool coarse = !flat && moving && !wide_retina && scene->scale > 1.01f;
             state.requested = false;
             // this pass is the refinement that was waited for
             if (state.refine_pending && Clock::now() >= state.refine_at)

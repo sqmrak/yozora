@@ -321,7 +321,8 @@ static void testFadedLayers()
 // the margin around the viewport goes before the frame does, and the frame never does
 static void testMarginGivenUp()
 {
-    Yozora::Raster raster(1520 * 1024);
+    // keep the forward margin inside the fourth row even when the second pass finishes first
+    Yozora::Raster raster(1280 * 1024);
     auto source = std::make_shared<Yozora::Scene>();
     source->width = 320;
     source->height = 400;
@@ -528,15 +529,13 @@ static void testDirectionalMargin()
     auto* scene = waitScene(raster);
     float first, last;
     tileRows(scene, first, last);
-    // rows 1152 to 1536 are the ones that touch 1200 to 1600
-    assert(first >= 1152 && last <= 1536);
-    yozora_scene_release(scene);
-    // a margin of 100 above and 300 below when the page moved down: rows 1024 to 1792
-    while (raster.pending())
-        std::this_thread::yield();
-    scene = raster.takeScene();
-    assert(scene);
-    tileRows(scene, first, last);
+    // takeScene keeps only the latest pass, the margin can already be there
+    if (first == 1152 && last == 1536) {
+        yozora_scene_release(scene);
+        scene = waitScene(raster);
+        tileRows(scene, first, last);
+    }
+    // a margin of 100 above and 300 below when the page moved down
     assert(first == 1024 && last == 1792);
     yozora_scene_release(scene);
     // moving up turns the wide side around: 300 above and 100 below 600 to 1000, rows 256 to 1024
@@ -1030,6 +1029,24 @@ static void testCoarseWhileMoving()
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     assert(crisp);
+    for (unsigned width : { 768u, 1024u }) {
+        Yozora::Raster tablet(24 * 1024 * 1024, 1);
+        auto page = std::make_shared<Yozora::Scene>();
+        page->width = width;
+        page->height = width == 768 ? 960 : 704;
+        page->scale = 2;
+        page->generation = 1;
+        page->layers.push_back(layer(1, 0, width, 8000, SK_ColorGREEN));
+        page->layers[0].state.scroll_id = 1;
+        tablet.scroll(5000);
+        tablet.submit(page);
+        auto* frame = waitScene(tablet);
+        const auto& visible = yozora_scene_layers(frame)[0];
+        assert(visible.tile_count);
+        for (unsigned i = 0; i < visible.tile_count; ++i)
+            assert(visible.tiles[i].scale == 2.0f);
+        yozora_scene_release(frame);
+    }
     // a scale of 1 has nothing cheaper to make: no coarse tile at all
     Yozora::Raster plain(24 * 1024 * 1024, 1);
     auto flat = std::make_shared<Yozora::Scene>(*source);
