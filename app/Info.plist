@@ -47,6 +47,34 @@
                 </array>
                 <key>UIPrerenderedIcon</key><true/>
             </dict>
+            <key>FoxClassic</key><dict>
+                <key>CFBundleIconFiles</key><array>
+                    <string>FoxClassic.png</string>
+                    <string>FoxClassic@2x.png</string>
+                    <string>FoxClassic-60.png</string>
+                    <string>FoxClassic-60@2x.png</string>
+                    <string>FoxClassic-60@3x.png</string>
+                    <string>FoxClassic-72.png</string>
+                    <string>FoxClassic-72@2x.png</string>
+                    <string>FoxClassic-76.png</string>
+                    <string>FoxClassic-76@2x.png</string>
+                </array>
+                <key>UIPrerenderedIcon</key><true/>
+            </dict>
+            <key>FoxModern</key><dict>
+                <key>CFBundleIconFiles</key><array>
+                    <string>FoxModern.png</string>
+                    <string>FoxModern@2x.png</string>
+                    <string>FoxModern-60.png</string>
+                    <string>FoxModern-60@2x.png</string>
+                    <string>FoxModern-60@3x.png</string>
+                    <string>FoxModern-72.png</string>
+                    <string>FoxModern-72@2x.png</string>
+                    <string>FoxModern-76.png</string>
+                    <string>FoxModern-76@2x.png</string>
+                </array>
+                <key>UIPrerenderedIcon</key><true/>
+            </dict>
         </dict>
     </dict>
     <key>CFBundleIcons~ipad</key><dict>
@@ -64,6 +92,24 @@
                     <string>Fox-72@2x.png</string>
                     <string>Fox-76.png</string>
                     <string>Fox-76@2x.png</string>
+                </array>
+                <key>UIPrerenderedIcon</key><true/>
+            </dict>
+            <key>FoxClassic</key><dict>
+                <key>CFBundleIconFiles</key><array>
+                    <string>FoxClassic-72.png</string>
+                    <string>FoxClassic-72@2x.png</string>
+                    <string>FoxClassic-76.png</string>
+                    <string>FoxClassic-76@2x.png</string>
+                </array>
+                <key>UIPrerenderedIcon</key><true/>
+            </dict>
+            <key>FoxModern</key><dict>
+                <key>CFBundleIconFiles</key><array>
+                    <string>FoxModern-72.png</string>
+                    <string>FoxModern-72@2x.png</string>
+                    <string>FoxModern-76.png</string>
+                    <string>FoxModern-76@2x.png</string>
                 </array>
                 <key>UIPrerenderedIcon</key><true/>
             </dict>

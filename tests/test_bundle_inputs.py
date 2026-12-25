@@ -4,6 +4,8 @@ meow puts a tree under a name and never at the root of the bundle, so the icons,
 images are files of the ipa. a file added to those folders and left out of meow.toml would ship in no package
 """
 
+import plistlib
+import struct
 import sys
 import tomllib
 from pathlib import Path
@@ -15,6 +17,18 @@ SKIPPED = {"app/icons/yozora-source.png"}
 def main():
     config = tomllib.loads((ROOT / "meow.toml").read_text())
     failures = []
+    info = plistlib.loads((ROOT / "app/Info.plist").read_bytes())
+    for key in ("FoxClassic", "FoxModern"):
+        sizes = config["icons"][key.lower()]["sizes"]
+        for family in ("CFBundleIcons", "CFBundleIcons~ipad"):
+            alternate = info[family]["CFBundleAlternateIcons"][key]
+            expected = {name for name in sizes if family == "CFBundleIcons" or name.startswith((key + "-72", key + "-76"))}
+            if set(alternate["CFBundleIconFiles"]) != expected or not alternate["UIPrerenderedIcon"]:
+                failures.append(f"{family}: wrong icon files for {key}")
+        for name, side in sizes.items():
+            png = (ROOT / "app/icons" / name).read_bytes()
+            if struct.unpack_from(">IIBB", png, 16) != (side, side, 8, 6):
+                failures.append(f"{name}: expected {side} by {side} RGBA")
     for name, ipa in config["ipa"].items():
         listed = {entry["from"] for entry in ipa.get("file", [])}
         for folder in ("app/icons", "app/icons/ui", "app/launch", "app/textures"):

@@ -627,6 +627,12 @@ static void YZConfigureCell(YZSettingsCell *cell, NSString *title, NSString *det
 #define YZIconTileSide ([YZTheme isFlat] ? (CGFloat)60 : (CGFloat)64)
 static const CGFloat YZIconTileWidth = 88;
 static const CGFloat YZIconTilesHead = 44;
+#define YZIconTileHeight (YZIconTileSide + 46)
+
+static NSUInteger YZIconColumns(CGFloat width) {
+    CGFloat inset = [YZTheme isFlat] ? 30 : 64;
+    return MAX(1, (NSInteger)((width - inset + YZIconTileWidth - YZIconTileSide) / YZIconTileWidth));
+}
 
 @interface YZIconTile : UIControl {
 @public
@@ -641,7 +647,7 @@ static const CGFloat YZIconTilesHead = 44;
 
 @implementation YZIconTile
 - (id)initWithName:(NSString *)name {
-    self = [super initWithFrame:CGRectMake(0, 0, YZIconTileWidth, YZIconTileSide + 28)];
+    self = [super initWithFrame:CGRectMake(0, 0, YZIconTileWidth, YZIconTileHeight)];
     if (!self)
         return nil;
     iconName = [name copy];
@@ -670,12 +676,17 @@ static const CGFloat YZIconTilesHead = 44;
         path = [[NSBundle mainBundle] pathForResource:@"Icon-60@3x" ofType:@"png"];
     picture.image = path ? [UIImage imageWithContentsOfFile:path] : nil;
     [self addSubview:picture];
-    label = [[UILabel alloc] initWithFrame:CGRectMake(0, YZIconTileSide + 8, YZIconTileWidth, 18)];
+    label = [[UILabel alloc] initWithFrame:CGRectMake(0, YZIconTileSide + 8, YZIconTileWidth, 34)];
     label.backgroundColor = [UIColor clearColor];
     label.textAlignment = YZTextAlignmentCenter;
     label.font = [YZTheme systemFontOfSize:12];
-    // the file prefix of the alternate icon stays "Fox" (Info.plist and the stored choice use it), the name shown is the full one
-    label.text = !name ? @"Yozora" : ([name isEqualToString:@"Fox"] ? @"YozoraFox" : name);
+    label.numberOfLines = 2;
+    if ([name isEqualToString:@"FoxClassic"])
+        label.text = @"Yozora\n(iOS 5-6)";
+    else if ([name isEqualToString:@"FoxModern"])
+        label.text = @"Yozora\n(iOS 7+)";
+    else
+        label.text = !name ? @"Yozora" : ([name isEqualToString:@"Fox"] ? @"YozoraFox" : name);
     [self addSubview:label];
     self.accessibilityLabel = label.text;
     return self;
@@ -703,7 +714,8 @@ static const CGFloat YZIconTilesHead = 44;
 
 static CGFloat YZIconTilesHeight(CGFloat tableWidth, NSString *note) {
     CGFloat noteHeight = YZMeasureHeight(note, [YZTheme systemFontOfSize:13], MAX((CGFloat)0, tableWidth - 64));
-    return YZIconTilesHead + YZIconTileSide + 28 + 12 + (noteHeight > 0 ? noteHeight + 12 : 0);
+    NSUInteger rows = 1 + [YZAlternateIconNames() count] / YZIconColumns(tableWidth);
+    return YZIconTilesHead + rows * YZIconTileHeight + 12 + (noteHeight > 0 ? noteHeight + 12 : 0);
 }
 
 // the row of the app icons in the group of the first section: a card with a title, a tile for the icon of the app
@@ -814,13 +826,16 @@ static CGFloat YZIconTilesHeight(CGFloat tableWidth, NSString *note) {
         lineAbove.backgroundColor = lineBelow.backgroundColor = [YZTheme separatorColor];
     }
     title.frame = CGRectMake(side, 14, cw - 2 * side, 22);
-    CGFloat x = side - (YZIconTileWidth - YZIconTileSide) / 2;
+    NSUInteger columns = YZIconColumns(width), index = 0;
+    CGFloat start = side - (YZIconTileWidth - YZIconTileSide) / 2;
     for (YZIconTile *tile in tiles) {
-        tile.frame = CGRectMake(x, YZIconTilesHead, YZIconTileWidth, YZIconTileSide + 28);
-        x += YZIconTileWidth;
+        CGFloat x = start + (index % columns) * YZIconTileWidth;
+        CGFloat y = YZIconTilesHead + (index / columns) * YZIconTileHeight;
+        tile.frame = CGRectMake(x, y, YZIconTileWidth, YZIconTileHeight);
+        ++index;
     }
     CGFloat noteHeight = YZMeasureHeight(note.text, note.font, cw - 32);
-    note.frame = noteHeight > 0 ? CGRectMake(side, YZIconTilesHead + YZIconTileSide + 28 + 4, cw - 2 * side, noteHeight) : CGRectZero;
+    note.frame = noteHeight > 0 ? CGRectMake(side, CGRectGetMaxY([[tiles lastObject] frame]) + 4, cw - 2 * side, noteHeight) : CGRectZero;
 }
 
 - (void)dealloc {

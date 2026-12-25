@@ -27,6 +27,38 @@ CRT_V7 = "${YOZORA_CRT_V7:-${SDK_V7}/usr/lib/crt1.3.1.o}"
 WEB = "${YOZORA_WEBCORE_IOS_BUILD:-${root}/build/core/webcore-ios-jit-2543}"
 ENTITLEMENTS = "tools/yozora-jit.entitlements"
 
+[icons.foxclassic]
+master = "app/icons/source/fox-icon-classic-1024.png"
+out = "app/icons"
+round = 0.175
+
+[icons.foxclassic.sizes]
+"FoxClassic.png" = 57
+"FoxClassic@2x.png" = 114
+"FoxClassic-60.png" = 60
+"FoxClassic-60@2x.png" = 120
+"FoxClassic-60@3x.png" = 180
+"FoxClassic-72.png" = 72
+"FoxClassic-72@2x.png" = 144
+"FoxClassic-76.png" = 76
+"FoxClassic-76@2x.png" = 152
+
+[icons.foxmodern]
+master = "app/icons/source/fox-icon-1024.png"
+out = "app/icons"
+round = 0.175
+
+[icons.foxmodern.sizes]
+"FoxModern.png" = 57
+"FoxModern@2x.png" = 114
+"FoxModern-60.png" = 60
+"FoxModern-60@2x.png" = 120
+"FoxModern-60@3x.png" = 180
+"FoxModern-72.png" = 72
+"FoxModern-72@2x.png" = 144
+"FoxModern-76.png" = 76
+"FoxModern-76@2x.png" = 152
+
 [slice.armv7]
 cc = "${TC}/clang"
 ar = "${TC}/llvm-ar"
@@ -405,6 +437,78 @@ to = "Fox@2x.png"
 [[ipa.ipa-armv7.file]]
 from = "app/icons/fox-error.png"
 to = "fox-error.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-60.png"
+to = "FoxClassic-60.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-60@2x.png"
+to = "FoxClassic-60@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-60@3x.png"
+to = "FoxClassic-60@3x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-72.png"
+to = "FoxClassic-72.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-72@2x.png"
+to = "FoxClassic-72@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-76.png"
+to = "FoxClassic-76.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic-76@2x.png"
+to = "FoxClassic-76@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic.png"
+to = "FoxClassic.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxClassic@2x.png"
+to = "FoxClassic@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-60.png"
+to = "FoxModern-60.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-60@2x.png"
+to = "FoxModern-60@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-60@3x.png"
+to = "FoxModern-60@3x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-72.png"
+to = "FoxModern-72.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-72@2x.png"
+to = "FoxModern-72@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-76.png"
+to = "FoxModern-76.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern-76@2x.png"
+to = "FoxModern-76@2x.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern.png"
+to = "FoxModern.png"
+
+[[ipa.ipa-armv7.file]]
+from = "app/icons/FoxModern@2x.png"
+to = "FoxModern@2x.png"
 
 [[ipa.ipa-armv7.file]]
 from = "app/icons/senko-error.png"
@@ -1165,6 +1269,78 @@ from = "app/icons/senko-error.png"
 to = "senko-error.png"
 
 [[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-60.png"
+to = "FoxClassic-60.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-60@2x.png"
+to = "FoxClassic-60@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-60@3x.png"
+to = "FoxClassic-60@3x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-72.png"
+to = "FoxClassic-72.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-72@2x.png"
+to = "FoxClassic-72@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-76.png"
+to = "FoxClassic-76.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic-76@2x.png"
+to = "FoxClassic-76@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic.png"
+to = "FoxClassic.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxClassic@2x.png"
+to = "FoxClassic@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-60.png"
+to = "FoxModern-60.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-60@2x.png"
+to = "FoxModern-60@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-60@3x.png"
+to = "FoxModern-60@3x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-72.png"
+to = "FoxModern-72.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-72@2x.png"
+to = "FoxModern-72@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-76.png"
+to = "FoxModern-76.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern-76@2x.png"
+to = "FoxModern-76@2x.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern.png"
+to = "FoxModern.png"
+
+[[ipa.ipa-arm64.file]]
+from = "app/icons/FoxModern@2x.png"
+to = "FoxModern@2x.png"
+
+[[ipa.ipa-arm64.file]]
 from = "app/icons/fox-error@2x.png"
 to = "fox-error@2x.png"
 
@@ -1921,6 +2097,78 @@ to = "senko-error.png"
 [[ipa.ipa.file]]
 from = "app/icons/fox-error@2x.png"
 to = "fox-error@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-60.png"
+to = "FoxClassic-60.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-60@2x.png"
+to = "FoxClassic-60@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-60@3x.png"
+to = "FoxClassic-60@3x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-72.png"
+to = "FoxClassic-72.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-72@2x.png"
+to = "FoxClassic-72@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-76.png"
+to = "FoxClassic-76.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic-76@2x.png"
+to = "FoxClassic-76@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic.png"
+to = "FoxClassic.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxClassic@2x.png"
+to = "FoxClassic@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-60.png"
+to = "FoxModern-60.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-60@2x.png"
+to = "FoxModern-60@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-60@3x.png"
+to = "FoxModern-60@3x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-72.png"
+to = "FoxModern-72.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-72@2x.png"
+to = "FoxModern-72@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-76.png"
+to = "FoxModern-76.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern-76@2x.png"
+to = "FoxModern-76@2x.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern.png"
+to = "FoxModern.png"
+
+[[ipa.ipa.file]]
+from = "app/icons/FoxModern@2x.png"
+to = "FoxModern@2x.png"
 
 [[ipa.ipa.file]]
 from = "app/icons/senko-error@2x.png"
@@ -2965,7 +3213,7 @@ inputs = ["tools/yozora_ips.py", "scripts/archive_symbols.py", "tests/test_ips.p
 
 [test.bundle-inputs]
 run = ["python3", "-B", "tests/test_bundle_inputs.py"]
-inputs = ["meow.toml", "app/icons/*", "app/icons/ui/*", "app/launch/*", "tests/test_bundle_inputs.py"]
+inputs = ["meow.toml", "app/Info.plist", "app/icons/*", "app/icons/ui/*", "app/launch/*", "tests/test_bundle_inputs.py"]
 
 [test.text-woff2-check]
 run = ["python3", "-B", "tests/test_text_woff2_check.py"]
