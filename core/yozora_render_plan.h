@@ -47,6 +47,13 @@ typedef struct {
 } yozora_sticky;
 /* the change from the captured sticky offset, with the containing block as a hard boundary */
 void yozora_sticky_delta(const yozora_sticky *sticky, float dx, float dy, float *x, float *y);
+/* true when the core thread can defer layout and scene recording while the user is actively scrolling or
+   flinging: the raster thread already scrolls the recorded 3x-viewport scene on its own as long as the scroll
+   stays inside the safe margin of that band and the coalescing interval has not elapsed */
+int yozora_scroll_should_defer(int scrolling, int touch_claimed, int has_recorded_scene,
+                               int has_inner_scroll, int scroll_y, int recorded_scroll_y,
+                               unsigned viewport_height, int64_t now_ms, int64_t last_commit_ms,
+                               int64_t interval_ms);
 
 #ifdef __cplusplus
 }

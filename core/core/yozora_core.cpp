@@ -40,6 +40,7 @@
 #include "WindowsKeyboardCodes.h"
 #include "yozora_budget.h"
 #include "yozora_keys.h"
+#include "yozora_render_plan.h"
 #include "yozora_zoom.h"
 #include "DocumentView.h"
 #include "EventHandler.h"
@@ -387,7 +388,8 @@ void core_apply_options(yozora_core& core)
 #endif
     settings.setForcedPrefersReducedMotionAccessibilityValue(options.reduce_motion ? ForcedAccessibilityValue::On : ForcedAccessibilityValue::System);
     // the low power mode of WebCore runs animation frames at 30 a second instead of 60
-    core.page->setLowPowerModeEnabledOverrideForTesting(options.reduce_motion ? std::optional<bool>(true) : std::nullopt);
+    bool low_power = options.reduce_motion || core.scroll_throttled;
+    core.page->setLowPowerModeEnabledOverrideForTesting(low_power ? std::optional<bool>(true) : std::nullopt);
     core.page->setUseColorAppearance(options.dark_appearance != 0, false);
     // Restricted is the lockdown mode of Apple systems, it denies every font that is not on a built-in list of hashes
     settings.setDownloadableBinaryFontTrustedTypes(options.web_fonts ? DownloadableBinaryFontTrustedTypes::Any : DownloadableBinaryFontTrustedTypes::None);
@@ -1178,6 +1180,9 @@ static void core_resize(yozora_core& core, unsigned width, unsigned height, floa
     if (core.width != width || core.scale != scale)
         core.raster->reset();
     core.recorded_scene.reset();
+    pthread_mutex_lock(&core.lock);
+    core.shared.has_recorded_scene = false;
+    pthread_mutex_unlock(&core.lock);
     core.scale = scale;
     core.width = width;
     core.height = height;
@@ -1444,6 +1449,10 @@ static void publish_state(yozora_core& core)
         shared.scroll_y = scroll;
     shared.scroll_min = minimum;
     shared.scroll_max = maximum;
+    shared.has_recorded_scene = core.recorded_scene != nullptr;
+    shared.recorded_scroll_y = core.recorded_scene ? core.recorded_scene->scroll_y : 0;
+    shared.recorded_height = core.recorded_scene ? core.recorded_scene->height : 0;
+    shared.last_scroll_commit_ms = core.last_scroll_commit_ms;
     shared.page_zoom = core.page_zoom_percent;
     if (core.visit_ready) {
         core.visit_ready = false;
@@ -1477,6 +1486,17 @@ static void apply_scroll_request(yozora_core& core)
     core.rendering = true;
 }
 
+static constexpr int64_t scroll_coalesce_ms = 120;
+
+static bool scroll_priority_enabled()
+{
+    static bool enabled = [] {
+        const char* override = std::getenv("YOZORA_NO_SCROLL_PRIORITY");
+        return !(override && override[0] == '1');
+    }();
+    return enabled;
+}
+
 static bool core_thread_tick()
 {
     auto stamp_pass = makeScopeExit([] { last_pass_ms = steady_ms(); });
@@ -1491,6 +1511,7 @@ static bool core_thread_tick()
     // a script may add a window while this pass runs, the vector can move underneath an iterator
     size_t count = live_cores().size();
     bool counted = false;
+    bool any_deferred = false;
     for (size_t index = 0; index < count; ++index) {
         auto* core = live_cores()[index];
         if (core->suspended)
@@ -1503,18 +1524,47 @@ static bool core_thread_tick()
                 ++core->stats.slow_ticks;
             core->stats.longest_tick_gap_ms = std::max(core->stats.longest_tick_gap_ms, gap_ms);
         }
+        pthread_mutex_lock(&core->lock);
+        bool scrolling = core->shared.scrolling;
+        bool touch_claimed = core->shared.touch_claimed;
+        int scroll_y = core->shared.scroll_y;
+        bool has_inner = !core->shared.inner_scrolls.empty();
+        pthread_mutex_unlock(&core->lock);
+        bool want_throttle = scroll_priority_enabled() && scrolling && !touch_claimed;
+        if (core->scroll_throttled != want_throttle) {
+            core->scroll_throttled = want_throttle;
+            bool low_power = current_options().reduce_motion || core->scroll_throttled;
+            core->page->setLowPowerModeEnabledOverrideForTesting(low_power ? std::optional<bool>(true) : std::nullopt);
+        }
+        int64_t now_ms = steady_ms();
+        bool defer = scroll_priority_enabled() && !core->media_dirty
+            && yozora_scroll_should_defer(scrolling ? 1 : 0, touch_claimed ? 1 : 0,
+                core->recorded_scene != nullptr ? 1 : 0, has_inner ? 1 : 0,
+                scroll_y, core->recorded_scene ? core->recorded_scene->scroll_y : 0,
+                core->recorded_scene ? core->recorded_scene->height : core->height,
+                now_ms, core->last_scroll_commit_ms, scroll_coalesce_ms);
+        if (defer) {
+            any_deferred = true;
+            continue;
+        }
         apply_scroll_request(*core);
         tick_core(*core);
         publish_selection(*core);
+        core->last_scroll_commit_ms = now_ms;
         publish_state(*core);
     }
     // bytecode that scripts gathered is written once the pages have been quiet for a moment, one script for each tick
     static MonotonicTime last_busy;
     auto now = MonotonicTime::now();
     bool busy = false;
-    for (auto* core : live_cores())
-        busy = busy || (!core->suspended && (core->state == YOZORA_LOAD_LOADING || core->rendering || core->raster->pending() || core->dirty));
-    if (busy || !last_busy)
+    for (auto* core : live_cores()) {
+        if (core->suspended)
+            continue;
+        if (any_deferred && core->scroll_throttled)
+            continue;
+        busy = busy || (core->state == YOZORA_LOAD_LOADING || core->rendering || core->raster->pending() || core->dirty);
+    }
+    if (busy || any_deferred || !last_busy)
         last_busy = now;
     else if ((now - last_busy) >= 1500_ms && YozoraBytecodeCache::pending())
         YozoraBytecodeCache::flush(1);
@@ -1610,17 +1660,38 @@ extern "C" int yozora_core_scroll(yozora_core* core, int delta_y)
     int target = std::clamp(before + std::clamp(delta_y, -2048, 2048), shared.scroll_min, std::max(shared.scroll_min, shared.scroll_max));
     int moved = target - before;
     uint64_t revision = shared.scroll_revision;
+    bool defer_wake = false;
     if (moved) {
         shared.scroll_y = target;
         shared.scroll_pending = true;
         revision = ++shared.scroll_revision;
+        defer_wake = scroll_priority_enabled()
+            && yozora_scroll_should_defer(shared.scrolling ? 1 : 0, shared.touch_claimed ? 1 : 0,
+                shared.has_recorded_scene ? 1 : 0, shared.inner_scrolls.empty() ? 0 : 1,
+                target, shared.recorded_scroll_y, shared.recorded_height,
+                steady_ms(), shared.last_scroll_commit_ms, scroll_coalesce_ms);
     }
     pthread_mutex_unlock(&core->lock);
     if (moved) {
         core->raster->scroll(target, revision);
-        YozoraCoreThread::wake();
+        if (!defer_wake)
+            YozoraCoreThread::wake();
     }
     return moved;
+}
+
+extern "C" void yozora_core_set_scrolling(yozora_core* core, int active)
+{
+    if (!core)
+        return;
+    bool want = active != 0;
+    pthread_mutex_lock(&core->lock);
+    bool changed = core->shared.scrolling != want;
+    core->shared.scrolling = want;
+    bool pending = core->shared.scroll_pending;
+    pthread_mutex_unlock(&core->lock);
+    if (changed || (!want && pending))
+        YozoraCoreThread::wake();
 }
 
 extern "C" void yozora_core_read_scroll_state(yozora_core* core, yozora_scroll_state* state)

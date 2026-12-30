@@ -526,11 +526,11 @@ struct Raster::State {
     }
 
     // a page over the pixel budget gives up tiles beyond the screen, never the frame. a viewport pass makes
-    // only the tiles on screen and shows cached margin tiles, so a fast scroll sees pixels before the margin
-    // is made
-    std::shared_ptr<yozora_scene> render(const Scene& source, int target, bool flat, uint64_t ticket, bool viewport_only, uint64_t tick, bool coarse)
+    // only the tiles on screen (plus a two-row lead band while actively scrolling) and shows cached margin
+    // tiles, so a fast scroll sees pixels before the full margin is made
+    std::shared_ptr<yozora_scene> render(const Scene& source, int target, bool flat, uint64_t ticket, bool viewport_only, uint64_t tick, bool coarse, bool moving)
     {
-        return renderPass(source, target, flat, ticket, margin(source), viewport_only, tick, coarse);
+        return renderPass(source, target, flat, ticket, margin(source), viewport_only, tick, coarse, moving);
     }
 
     // a matrix that only scales and moves keeps a rectangle a rectangle, so a covered rectangle is the pixels it says
@@ -539,7 +539,7 @@ struct Raster::State {
         return matrix.isScaleTranslate() && matrix.getScaleX() > 0 && matrix.getScaleY() > 0;
     }
 
-    std::shared_ptr<yozora_scene> renderPass(const Scene& source, int target, bool flat, uint64_t ticket, Margin reach, bool viewport_only, uint64_t tick, bool coarse)
+    std::shared_ptr<yozora_scene> renderPass(const Scene& source, int target, bool flat, uint64_t ticket, Margin reach, bool viewport_only, uint64_t tick, bool coarse, bool moving)
     {
         auto result = std::shared_ptr<yozora_scene>(new yozora_scene, yozora_scene_release);
         result->scroll_y = target;
@@ -585,6 +585,14 @@ struct Raster::State {
         std::set<uint64_t> faded;
         auto viewport = SkRect::MakeXYWH(0, -reach.top, source.width, source.height + reach.top + reach.bottom);
         auto screen = SkRect::MakeWH(source.width, source.height);
+        auto viewport_zone = screen;
+        if (moving) {
+            if (direction > 0)
+                viewport_zone.fBottom += tileHeight * 2;
+            else
+                viewport_zone.fTop -= tileHeight * 2;
+        }
+        const unsigned row_tiles = std::max(2u, static_cast<unsigned>(std::ceil(source.width / static_cast<float>(tileWidth))));
         // while the page moves coarse tiles reach half a screen past it on the side it moves to. crisp margin
         // tiles are not made during a fling (a pass that finds the page moved again leaves after two tiles),
         // so rows about to come into view were made only on screen and the place stayed empty meanwhile
@@ -939,7 +947,7 @@ struct Raster::State {
                         if (!image)
                             continue;
                     } else {
-                        if (viewport_only && placed && !SkRect::Intersects(tile_on_screen, screen))
+                        if (viewport_only && placed && !SkRect::Intersects(tile_on_screen, viewport_zone))
                             continue;
                         if (over && placed && !SkRect::Intersects(tile_on_screen, screen))
                             continue;
@@ -967,8 +975,8 @@ struct Raster::State {
                         ++result->rasterized;
                         if (previous_image)
                             ++result->partial;
-                        // the tiles made stay cached, the next pass starts from them. two tiles per pass keep a margin that never finishes moving
-                        if (!viewport_only && result->rasterized >= 2 && scroll_tick.load() != tick) {
+                        // finish a full horizontal row before yielding to a newer scroll tick so wide screens do not split rows in half
+                        if (!viewport_only && result->rasterized >= row_tiles && scroll_tick.load() != tick) {
                             collect();
                             return nullptr;
                         }
@@ -1211,8 +1219,8 @@ struct Raster::State {
             size_t first_tiles = 0;
             unsigned first_coarse = 0;
             if (viewport_pass) {
-                // the viewport reaches the screen before the margin is made
-                auto first = state.render(*scene, scroll, flat, ticket, true, tick, coarse);
+                // the viewport (plus two lead rows while moving) reaches the screen before the full margin is made
+                auto first = state.render(*scene, scroll, flat, ticket, true, tick, coarse, moving);
                 first_tiles = first ? first->images.size() : 0;
                 first_coarse = first ? first->coarse : 0;
                 pthread_mutex_lock(&state.lock);
@@ -1220,7 +1228,7 @@ struct Raster::State {
                 pthread_mutex_unlock(&state.lock);
                 began = Clock::now();
             }
-            auto output = state.render(*scene, scroll, flat, ticket, false, tick, coarse);
+            auto output = state.render(*scene, scroll, flat, ticket, false, tick, coarse, moving);
             unsigned coarse_tiles = first_coarse + (output ? output->coarse : 0);
             auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - began).count();
             pthread_mutex_lock(&state.lock);

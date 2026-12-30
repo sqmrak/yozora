@@ -148,6 +148,9 @@ yozora_scene *yozora_core_take_scene(yozora_core *core);
 /* moves the wanted scroll position at once and returns the distance moved, smaller than delta_y at the ends
    of the page. the page follows at its next pass */
 int yozora_core_scroll(yozora_core *core, int delta_y);
+/* 1 while the user is actively dragging, flinging or pinching so the core thread can throttle page timers
+   and coalesce layout passes while raster paints tiles; 0 flushes any deferred scroll immediately */
+void yozora_core_set_scrolling(yozora_core *core, int active);
 /* a finger tap in view points: touchstart and touchend, followed by a click unless the page cancels the tap */
 void yozora_core_tap(yozora_core *core, int x, int y);
 /* a finger of a drag, in view points, as page touch events (touchstart, touchmove, touchend, touchcancel):

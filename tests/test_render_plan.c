@@ -29,10 +29,33 @@ static void test_scroll_state(void)
     assert(!yozora_scroll_state_offset(&state, UINT64_MAX, &x, &y) && x == 0 && y == 0);
 }
 
+static void test_scroll_defer(void)
+{
+    /* active scroll inside the safe margin and coalescing window defers */
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 200, 100, 768, 1050, 1000, 120) == 1);
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 0, 100, 768, 1050, 1000, 120) == 1);
+    /* not scrolling, touch claimed by page, no scene yet, or inner scroller: commit at once */
+    assert(yozora_scroll_should_defer(0, 0, 1, 0, 200, 100, 768, 1050, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 1, 1, 0, 200, 100, 768, 1050, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 0, 0, 0, 200, 100, 768, 1050, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 0, 1, 1, 200, 100, 768, 1050, 1000, 120) == 0);
+    /* crossing half a viewport flushes before the rasterizer reaches the recorded scene edge */
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 484, 100, 768, 1050, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 483, 100, 768, 1050, 1000, 120) == 1);
+    /* periodic flush once interval elapses */
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 120, 100, 768, 1120, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 120, 100, 768, 1119, 1000, 120) == 1);
+    /* extreme coordinates without signed overflow */
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, INT_MAX, INT_MIN, 768, 1050, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 100, 100, 0, 1050, 1000, 120) == 0);
+    assert(yozora_scroll_should_defer(1, 0, 1, 0, 100, 100, 768, 1050, 1000, 0) == 0);
+}
+
 int main(void)
 {
     yozora_damage damage = {0};
     test_scroll_state();
+    test_scroll_defer();
     unsigned i;
     yozora_damage_add(&damage, (yozora_rect){10, 10, 20, 20});
     yozora_damage_add(&damage, (yozora_rect){10, 400, 20, 20});

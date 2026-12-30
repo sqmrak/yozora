@@ -28,6 +28,8 @@
     float _appliedRasterFactor;
     CGSize _zoomBoundsSize;
     BOOL _pinching;
+    BOOL _reportedScrolling;
+    UIColor *_sampledBackgroundColor;
     UIView *_zoomHost;
     yozora_input_kind _inputKind;
     YZSceneView *_sceneView;
@@ -57,6 +59,7 @@
 @property(nonatomic, assign) id<YZPageViewDelegate> delegate;
 /* the selection of the core is the current match of find in page: it is painted by the page and has no handles or menu */
 @property(nonatomic, assign) BOOL selectionHidden;
+@property(nonatomic, retain) UIColor *sampledBackgroundColor;
 @property(nonatomic, readonly) BOOL flinging;
 /* a drag, fling or pinch is moving the page */
 @property(nonatomic, readonly) BOOL active;

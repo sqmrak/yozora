@@ -129,3 +129,24 @@ int yozora_scroll_state_offset(const yozora_scroll_state *state, uint64_t id, in
     }
     return 0;
 }
+
+int yozora_scroll_should_defer(int scrolling, int touch_claimed, int has_recorded_scene,
+                               int has_inner_scroll, int scroll_y, int recorded_scroll_y,
+                               unsigned viewport_height, int64_t now_ms, int64_t last_commit_ms,
+                               int64_t interval_ms)
+{
+    int64_t distance;
+    int64_t margin;
+    if (!scrolling || touch_claimed || !has_recorded_scene || has_inner_scroll || viewport_height == 0 || interval_ms <= 0)
+        return 0;
+    distance = (int64_t)scroll_y - (int64_t)recorded_scroll_y;
+    if (distance < 0)
+        distance = -distance;
+    /* yozoraRecordScene records one full viewport above and below, keep half a viewport of headroom */
+    margin = (int64_t)(viewport_height / 2);
+    if (margin <= 0 || distance >= margin)
+        return 0;
+    if (last_commit_ms > 0 && now_ms >= last_commit_ms && now_ms - last_commit_ms >= interval_ms)
+        return 0;
+    return 1;
+}

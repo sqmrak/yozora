@@ -2932,6 +2932,7 @@ static UIColor *YZColorFromCSS(NSString *text) {
     [bottom retain];
     [_edgeBottomColor release];
     _edgeBottomColor = bottom;
+    _pageView.sampledBackgroundColor = top ? top : bottom;
     [UIView animateWithDuration:[YZTheme animationsEnabled] ? 0.2 : 0 animations:^{ [self layoutChrome]; }];
     // the clock and the icons follow the page: dark over a light color, light over a dark one. ios before 13 take the style from the
     // application, later ones ask the controller

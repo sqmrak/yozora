@@ -120,6 +120,7 @@ typedef struct {
 
 @implementation YZPageView
 @synthesize selectionHidden = _selectionHidden;
+@synthesize sampledBackgroundColor = _sampledBackgroundColor;
 @synthesize core = _core;
 @synthesize delegate = _delegate;
 
@@ -163,6 +164,8 @@ typedef struct {
 }
 
 - (void)dealloc {
+    if (_core && _reportedScrolling)
+        yozora_core_set_scrolling(_core, 0);
     [_startHandle release];
     [_endHandle release];
     [_menuTarget release];
@@ -173,11 +176,25 @@ typedef struct {
     [_zoomHost release];
     [_mediaLayers release];
     [_videoPlaces release];
+    [_sampledBackgroundColor release];
     [super dealloc];
 }
 
+- (void)syncScrollingState {
+    BOOL active = [self active];
+    if (active == _reportedScrolling)
+        return;
+    _reportedScrolling = active;
+    if (_core)
+        yozora_core_set_scrolling(_core, active ? 1 : 0);
+}
+
 - (void)setCore:(yozora_core *)core {
+    if (_core && _reportedScrolling)
+        yozora_core_set_scrolling(_core, 0);
+    _reportedScrolling = NO;
     _core = core;
+    [self syncScrollingState];
     yozora_view_zoom_reset(&_zoom);
     _zoomScrollRemainder = 0;
     [self applyZoom];
@@ -200,13 +217,26 @@ typedef struct {
     return _panning || _pinching || [self flinging];
 }
 
+- (void)setSampledBackgroundColor:(UIColor *)color {
+    if (color == _sampledBackgroundColor || (color && _sampledBackgroundColor && [color isEqual:_sampledBackgroundColor]))
+        return;
+    [color retain];
+    [_sampledBackgroundColor release];
+    _sampledBackgroundColor = color;
+    if (_sampledBackgroundColor && ![self.backgroundColor isEqual:_sampledBackgroundColor])
+        self.backgroundColor = _sampledBackgroundColor;
+}
+
 - (void)showScene:(yozora_scene *)scene {
     [_sceneView showScene:scene];
     // the layers stand where this scene put them, before the scroll of the moment moves them
     [self measureVideos:YES];
     // where a tile is not there yet the page color shows, not white, a dark page flashed white when scrolled
-    // faster than it was painted
-    if (scene && !*yozora_scene_error(scene)) {
+    // faster than it was painted; prefer the sampled page edge color when the root layer reports default white
+    if (_sampledBackgroundColor) {
+        if (![self.backgroundColor isEqual:_sampledBackgroundColor])
+            self.backgroundColor = _sampledBackgroundColor;
+    } else if (scene && !*yozora_scene_error(scene)) {
         const yozora_scene_layer *layers = yozora_scene_layers(scene);
         unsigned count = yozora_scene_layer_count(scene);
         for (unsigned i = 0; i < count; ++i) {
@@ -339,6 +369,7 @@ typedef struct {
     _flingRemainder = 0;
     _flingVelocityX = 0;
     _flingRemainderX = 0;
+    [self syncScrollingState];
 }
 
 - (void)touchesBegan:(NSSet *)touches withEvent:(UIEvent *)event {
@@ -474,6 +505,7 @@ typedef struct {
     } else {
         _panning = NO;
     }
+    [self syncScrollingState];
 }
 
 - (void)advanceFlingAtTime:(CFTimeInterval)time {
@@ -509,8 +541,10 @@ typedef struct {
             [self syncScrollOffset];
             [_delegate pageViewDidScroll:self];
         }
-        if (![self flinging])
+        if (![self flinging]) {
+            [self syncScrollingState];
             return;
+        }
     }
     float decay = powf(YZFlingDecayPerMillisecond, elapsed * 1000.0f);
     _flingVelocity *= decay;
@@ -568,6 +602,7 @@ typedef struct {
 
 - (void)resetZoom {
     _pinching = NO;
+    [self syncScrollingState];
     yozora_view_zoom_reset(&_zoom);
     _zoomScrollRemainder = 0;
     [self applyZoom];
@@ -668,6 +703,7 @@ typedef struct {
         [self notifyRasterFactor];
         break;
     }
+    [self syncScrollingState];
 }
 
 - (void)tap:(UITapGestureRecognizer *)gesture {

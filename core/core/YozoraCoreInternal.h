@@ -113,6 +113,8 @@ struct yozora_core {
     // a media element got or lost its stream, or showed its first picture: the video places are published again at the next pass
     bool media_dirty { false };
     bool suspended { false };
+    bool scroll_throttled { false };
+    int64_t last_scroll_commit_ms { 0 };
 
     pthread_mutex_t lock;
     struct Shared {
@@ -151,6 +153,13 @@ struct yozora_core {
         int scroll_max { 0 };
         int page_zoom { 100 };
         bool scroll_pending { false };
+        // the user is actively dragging, flinging or pinching the view
+        bool scrolling { false };
+        // snapshot of the recorded scene band so scroll input knows when the core thread needs to advance it
+        bool has_recorded_scene { false };
+        int recorded_scroll_y { 0 };
+        unsigned recorded_height { 0 };
+        int64_t last_scroll_commit_ms { 0 };
         // the page called preventDefault on a touch event of the gesture in progress: the interface must not scroll under the finger
         bool touch_claimed { false };
         uint64_t scroll_revision { 0 };
